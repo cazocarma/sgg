@@ -143,6 +143,44 @@ func TestAscendenciaCortaCicloSinColgar(t *testing.T) {
 	}
 }
 
+func TestAscendenciaPermiteAncestroCompartidoPorConsanguinidad(t *testing.T) {
+	// linebreeding real: "toroX" es a la vez abuelo materno y abuelo paterno
+	// de "cria" (madre y padre de cria comparten el mismo padre=toroX). El
+	// set de visitados por rama NO debe podar la segunda aparición de toroX.
+	repo := &fakePadresRepo{nodos: map[string]nodoFake{
+		"cria":  {madreID: strPtr("madre"), padreID: strPtr("padre"), codigo: "CRIA"},
+		"madre": {padreID: strPtr("toroX"), codigo: "MADRE"},
+		"padre": {padreID: strPtr("toroX"), codigo: "PADRE"},
+		"toroX": {codigo: "TOROX"},
+	}}
+	svc := NewGenealogiaService(repo)
+
+	type resultado struct {
+		nodo *GenealogiaNodo
+		err  error
+	}
+	ch := make(chan resultado, 1)
+	go func() {
+		nodo, err := svc.Ascendencia(context.Background(), "cria", 6)
+		ch <- resultado{nodo, err}
+	}()
+
+	select {
+	case r := <-ch:
+		if r.err != nil {
+			t.Fatalf("inesperado: %v", r.err)
+		}
+		if r.nodo.Madre == nil || r.nodo.Madre.Padre == nil || r.nodo.Madre.Padre.CodigoInterno != "TOROX" {
+			t.Fatalf("esperaba toroX bajo la rama materna, got %+v", r.nodo.Madre)
+		}
+		if r.nodo.Padre == nil || r.nodo.Padre.Padre == nil || r.nodo.Padre.Padre.CodigoInterno != "TOROX" {
+			t.Fatalf("esperaba toroX bajo la rama paterna (no debe podarse por consanguinidad), got %+v", r.nodo.Padre)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Ascendencia no terminó: posible ciclo infinito")
+	}
+}
+
 func TestAscendenciaRaizInexistente(t *testing.T) {
 	svc := NewGenealogiaService(&fakePadresRepo{nodos: map[string]nodoFake{}})
 	if _, err := svc.Ascendencia(context.Background(), "no-existe", 3); !errors.Is(err, ErrNotFound) {

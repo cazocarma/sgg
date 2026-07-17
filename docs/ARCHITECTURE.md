@@ -17,9 +17,9 @@ sgg/
 │   └── nginx/            router: sirve SPA + proxy /api → backend, inyecta X-API-Token
 ├── base/                 Excel fuente (ya existe)
 ├── docs/
-├── docker-compose.yml            base (db, migrate, backend, frontend, nginx, deployer)
-├── docker-compose.dev.yml        overlay dev (bind mounts, hot-reload)
-├── docker-compose.prd.yml        overlay prd (volúmenes persistentes, seguro)
+├── docker-compose.yml            base (db, migrate, backend, nginx)
+├── docker-compose.dev.yml        overlay dev (bind mounts, hot-reload, frontend :4200)
+├── docker-compose.prd.yml        overlay prd (deployer, seguro)
 ├── Makefile
 ├── .env.example / .env (gitignored, chmod 600)
 └── CLAUDE.md
@@ -30,11 +30,19 @@ sgg/
 | Componente | Responsabilidad | Depende de |
 | --- | --- | --- |
 | `backend` (Gin) | API REST del dominio, validación, reglas de negocio, exportaciones | postgres |
-| `frontend` (Angular 22) | SPA, servida como estáticos por nginx | backend (vía nginx) |
 | `postgres` | persistencia (volumen persistente) | — |
 | `migrate` | one-shot: aplica migraciones y termina | postgres |
-| `nginx` | único puerto público; sirve SPA + proxy `/api`; inyecta `X-API-Token` | backend, frontend |
-| `deployer` | poll de GitHub main → `docker compose up -d --build` | docker socket |
+| `nginx` | único puerto público; sirve la SPA (embebida en su propia imagen) + proxy `/api`; inyecta `X-API-Token` | backend |
+| `deployer` | poll de GitHub main → `docker compose up -d --build` (solo overlay prd) | docker socket |
+
+**Publicación del frontend (decisión tomada):** la imagen de `nginx` (`infra/nginx/Dockerfile`) es
+multi-stage: compila la SPA (`node:22-alpine` → `npm run build`) y copia
+`dist/frontend/browser` a `/usr/share/nginx/html` en la misma imagen. No existe volumen
+compartido `frontend_dist` ni un servicio base `frontend` — nginx embebe el build en tiempo de
+`docker build`, así que cada rebuild de la imagen de nginx reconstruye la SPA. En **dev** se agrega
+además un servicio `frontend` (overlay `docker-compose.dev.yml`) que corre `ng serve` con
+bind mount y hot-reload en `127.0.0.1:4200`, solo como vista de desarrollo en vivo — la app en
+`http://localhost:${SGG_HTTP_PORT}` siempre la sirve nginx con el build embebido.
 
 El backend organiza cada módulo de dominio como paquete con capas `handlers → services →
 repositories`. La lógica de negocio vive solo en `services`. Acceso a Postgres con `pgx`.
@@ -68,16 +76,16 @@ Selección de overlay por `SGG_ENV` (`dev`/`prd`) en `.env`. Solo `nginx` public
 - `migrate` — one-shot: aplica `database/migrations/` en orden lexicográfico, registra en
   `meta.migracion`, termina. `backend` hace `depends_on: { migrate: service_completed_successfully }`.
 - `backend` — Go/Gin, sin puerto público, lee `.env`.
-- `frontend` — build Angular servido como estáticos por nginx.
-- `nginx` — único servicio público (80/443); sirve SPA + proxy `/api/*` → backend; inyecta
-  `X-API-Token` hacia el backend.
-- `deployer` — Go; monta el docker socket; polling de `main` en GitHub cada N minutos.
+- `nginx` — único servicio público (80/443); construye (multi-stage) y sirve la SPA embebida +
+  proxy `/api/*` → backend; inyecta `X-API-Token` hacia el backend.
+- `deployer` — Go; monta el docker socket; polling de `main` en GitHub cada N minutos (solo prd).
 
 ### Overlays por `SGG_ENV`
 
-- `dev` — bind mounts + hot-reload (backend con `air`/reflex, frontend watch), puertos a localhost,
-  token de dev.
-- `prd` — imágenes construidas, volúmenes persistentes, headers seguros, solo nginx expone puerto.
+- `dev` — bind mounts + hot-reload (backend con `air`), servicio adicional `frontend` (`ng serve`
+  en `127.0.0.1:4200` como vista de desarrollo en vivo), puertos a localhost, token de dev.
+- `prd` — agrega `deployer`; imágenes construidas, volúmenes persistentes, solo nginx expone
+  puerto.
 
 ### Deployer (poller)
 

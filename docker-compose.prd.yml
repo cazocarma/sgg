@@ -1,0 +1,14 @@
+services:
+  deployer:
+    build:
+      context: ./deployer
+    environment:
+      DEPLOYER_REPO_URL: ${DEPLOYER_REPO_URL}
+      DEPLOYER_BRANCH: ${DEPLOYER_BRANCH}
+      DEPLOYER_INTERVAL_SECONDS: ${DEPLOYER_INTERVAL_SECONDS}
+      DEPLOYER_WORKDIR: ${DEPLOYER_WORKDIR}
+      DEPLOYER_GITHUB_TOKEN: ${DEPLOYER_GITHUB_TOKEN}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DEPLOYER_WORKDIR}:${DEPLOYER_WORKDIR}
+    restart: unless-stopped

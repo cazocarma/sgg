@@ -1,0 +1,20 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:${SGG_DB_PORT}:5432"
+
+  backend:
+    build:
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./apps/backend:/src
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules
+    ports:
+      - "127.0.0.1:4200:4200"

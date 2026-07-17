@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${SGG_DB_NAME}
+      POSTGRES_USER: ${SGG_DB_USER}
+      POSTGRES_PASSWORD: ${SGG_DB_PASSWORD}
+    volumes:
+      - sgg_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SGG_DB_USER} -d ${SGG_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile.migrate
+    environment:
+      SGG_API_TOKEN: ${SGG_API_TOKEN}
+      SGG_DB_HOST: ${SGG_DB_HOST}
+      SGG_DB_PORT: ${SGG_DB_PORT}
+      SGG_DB_NAME: ${SGG_DB_NAME}
+      SGG_DB_USER: ${SGG_DB_USER}
+      SGG_DB_PASSWORD: ${SGG_DB_PASSWORD}
+      SGG_MIGRATIONS_DIR: /migrations
+    volumes:
+      - ./database/migrations:/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    environment:
+      SGG_ENV: ${SGG_ENV}
+      SGG_API_TOKEN: ${SGG_API_TOKEN}
+      SGG_BACKEND_PORT: ${SGG_BACKEND_PORT}
+      SGG_DB_HOST: ${SGG_DB_HOST}
+      SGG_DB_PORT: ${SGG_DB_PORT}
+      SGG_DB_NAME: ${SGG_DB_NAME}
+      SGG_DB_USER: ${SGG_DB_USER}
+      SGG_DB_PASSWORD: ${SGG_DB_PASSWORD}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    environment:
+      SGG_API_TOKEN: ${SGG_API_TOKEN}
+      SGG_BACKEND_PORT: ${SGG_BACKEND_PORT}
+    ports:
+      - "${SGG_HTTP_PORT}:80"
+    depends_on:
+      - backend
+
+volumes:
+  sgg_pgdata:

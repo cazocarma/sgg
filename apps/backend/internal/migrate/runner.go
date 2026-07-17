@@ -1,9 +1,13 @@
 package migrate
 
 import (
+	"context"
+	"fmt"
 	"io/fs"
 	"sort"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Migration struct {
@@ -46,4 +50,50 @@ func LoadDir(fsys fs.FS) ([]Migration, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
+}
+
+// Apply crea meta.migracion si falta, y aplica las pendientes en orden.
+func Apply(ctx context.Context, pool *pgxpool.Pool, all []Migration) ([]string, error) {
+	if _, err := pool.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS meta`); err != nil {
+		return nil, err
+	}
+	if _, err := pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS meta.migracion (
+		nombre text PRIMARY KEY, aplicada_en timestamptz NOT NULL DEFAULT now())`); err != nil {
+		return nil, err
+	}
+	rows, err := pool.Query(ctx, `SELECT nombre FROM meta.migracion`)
+	if err != nil {
+		return nil, err
+	}
+	var applied []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		applied = append(applied, n)
+	}
+	rows.Close()
+
+	var done []string
+	for _, m := range Pending(all, applied) {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return done, err
+		}
+		if _, err := tx.Exec(ctx, m.SQL); err != nil {
+			_ = tx.Rollback(ctx)
+			return done, fmt.Errorf("migración %s: %w", m.Name, err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO meta.migracion (nombre) VALUES ($1)`, m.Name); err != nil {
+			_ = tx.Rollback(ctx)
+			return done, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return done, err
+		}
+		done = append(done, m.Name)
+	}
+	return done, nil
 }

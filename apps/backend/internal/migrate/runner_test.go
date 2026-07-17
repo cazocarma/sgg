@@ -24,7 +24,7 @@ func TestLoadDirReadsSQLSorted(t *testing.T) {
 	fsys := fstest.MapFS{
 		"202607170002__b.sql": {Data: []byte("select 2;")},
 		"202607170001__a.sql": {Data: []byte("select 1;")},
-		"README.md":            {Data: []byte("ignore")},
+		"README.md":           {Data: []byte("ignore")},
 	}
 	got, err := LoadDir(fsys)
 	if err != nil {

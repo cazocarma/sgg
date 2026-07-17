@@ -232,7 +232,7 @@ func (r *PgRepo) ListDiio(ctx context.Context, ejemplarID string) ([]Diio, error
 	}
 	defer rows.Close()
 
-	var out []Diio
+	out := []Diio{}
 	for rows.Next() {
 		d, err := scanDiio(rows)
 		if err != nil {

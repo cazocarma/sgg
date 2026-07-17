@@ -93,7 +93,14 @@ Selección de overlay por `SGG_ENV` (`dev`/`prd`) en `.env`. Solo `nginx` public
   `docker compose -f docker-compose.yml -f docker-compose.prd.yml up -d --build` en `/opt/sgg`.
 - El `up` incluye `migrate`, así las **migraciones se aplican solas en cada deploy** antes del backend.
 - `dev` = rama de trabajo; `main` = producción. Promoción por **fast-forward**.
-- Config por env: repo URL, rama, intervalo, ruta del working tree, token de GitHub (repo privado).
+- Config por env: rama, intervalo, ruta del working tree (`DEPLOYER_BRANCH`,
+  `DEPLOYER_INTERVAL_SECONDS`, `DEPLOYER_WORKDIR`).
+- **Bootstrap (una sola vez, antes del primer deploy):** el operador clona el repo manualmente en
+  `DEPLOYER_WORKDIR` del host prd, usando sus propias credenciales (recomendado: deploy key SSH, o
+  `gh auth` / un credential helper de git configurado en el host). El deployer **nunca maneja
+  tokens ni URLs con credenciales embebidas**: si `DEPLOYER_WORKDIR` no es un repo git al arrancar,
+  falla con un mensaje claro en vez de clonar. A partir de ahí solo hace `fetch`/`pull --ff-only`/
+  `compose up` sobre el `origin` ya configurado.
 
 ### Seguridad (red privada + token de API)
 

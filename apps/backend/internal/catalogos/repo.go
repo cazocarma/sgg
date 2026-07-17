@@ -23,17 +23,17 @@ type EspecieRepo interface {
 }
 
 type RazaRepo interface {
-	List(ctx context.Context, especieID int16) ([]Raza, error)
-	Get(ctx context.Context, id int32) (Raza, error)
-	Create(ctx context.Context, r Raza) (Raza, error)
-	Update(ctx context.Context, r Raza) (Raza, error)
+	ListRaza(ctx context.Context, especieID int16) ([]Raza, error)
+	GetRaza(ctx context.Context, id int32) (Raza, error)
+	CreateRaza(ctx context.Context, r Raza) (Raza, error)
+	UpdateRaza(ctx context.Context, r Raza) (Raza, error)
 }
 
 type TipoAnimalRepo interface {
-	List(ctx context.Context, especieID int16) ([]TipoAnimal, error)
-	Get(ctx context.Context, id int32) (TipoAnimal, error)
-	Create(ctx context.Context, t TipoAnimal) (TipoAnimal, error)
-	Update(ctx context.Context, t TipoAnimal) (TipoAnimal, error)
+	ListTipo(ctx context.Context, especieID int16) ([]TipoAnimal, error)
+	GetTipo(ctx context.Context, id int32) (TipoAnimal, error)
+	CreateTipo(ctx context.Context, t TipoAnimal) (TipoAnimal, error)
+	UpdateTipo(ctx context.Context, t TipoAnimal) (TipoAnimal, error)
 }
 
 type DuenoRepo interface {

@@ -16,5 +16,17 @@ func Register(rg *gin.RouterGroup, deps Deps) {
 	rg.GET("/especies/:id", esp.get)
 	rg.POST("/especies", esp.create)
 	rg.PUT("/especies/:id", esp.update)
-	// raza, tipos-animal, duenos, establecimientos, productos-sanitarios: Tasks 4-5
+
+	rz := razaHandler{svc: NewRazaService(repo)}
+	rg.GET("/razas", rz.list)
+	rg.GET("/razas/:id", rz.get)
+	rg.POST("/razas", rz.create)
+	rg.PUT("/razas/:id", rz.update)
+
+	tp := tipoHandler{svc: NewTipoAnimalService(repo)}
+	rg.GET("/tipos-animal", tp.list)
+	rg.GET("/tipos-animal/:id", tp.get)
+	rg.POST("/tipos-animal", tp.create)
+	rg.PUT("/tipos-animal/:id", tp.update)
+	// duenos, establecimientos, productos-sanitarios: Task 5
 }

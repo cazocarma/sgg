@@ -98,3 +98,125 @@ func (h especieHandler) update(c *gin.Context) {
 	}
 	httpx.OK(c, out)
 }
+
+type razaHandler struct{ svc *RazaService }
+
+func (h razaHandler) list(c *gin.Context) {
+	var especieID int16
+	if v, err := strconv.ParseInt(c.Query("especie_id"), 10, 16); err == nil {
+		especieID = int16(v)
+	}
+	items, err := h.svc.List(c.Request.Context(), especieID)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h razaHandler) get(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	r, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, r)
+}
+
+func (h razaHandler) create(c *gin.Context) {
+	var r Raza
+	if err := c.ShouldBindJSON(&r); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), r)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h razaHandler) update(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	var r Raza
+	if err := c.ShouldBindJSON(&r); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	r.ID = id
+	out, err := h.svc.Update(c.Request.Context(), r)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}
+
+type tipoHandler struct{ svc *TipoAnimalService }
+
+func (h tipoHandler) list(c *gin.Context) {
+	var especieID int16
+	if v, err := strconv.ParseInt(c.Query("especie_id"), 10, 16); err == nil {
+		especieID = int16(v)
+	}
+	items, err := h.svc.List(c.Request.Context(), especieID)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h tipoHandler) get(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	t, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, t)
+}
+
+func (h tipoHandler) create(c *gin.Context) {
+	var t TipoAnimal
+	if err := c.ShouldBindJSON(&t); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), t)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h tipoHandler) update(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	var t TipoAnimal
+	if err := c.ShouldBindJSON(&t); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	t.ID = id
+	out, err := h.svc.Update(c.Request.Context(), t)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}

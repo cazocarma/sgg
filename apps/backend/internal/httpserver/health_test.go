@@ -10,7 +10,7 @@ import (
 )
 
 func TestHealthOK(t *testing.T) {
-	gin := New(config.Config{APIToken: "tok"})
+	gin := New(config.Config{APIToken: "tok"}, nil)
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	gin.ServeHTTP(w, req)
@@ -25,7 +25,7 @@ func TestHealthOK(t *testing.T) {
 }
 
 func TestPingRequiresToken(t *testing.T) {
-	gin := New(config.Config{APIToken: "tok"})
+	gin := New(config.Config{APIToken: "tok"}, nil)
 	w := httptest.NewRecorder()
 	gin.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/ping", nil))
 	if w.Code != http.StatusUnauthorized {

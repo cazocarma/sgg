@@ -24,7 +24,7 @@ func main() {
 		log.Fatalf("db ping: %v", err)
 	}
 
-	r := httpserver.New(cfg)
+	r := httpserver.New(cfg, pool)
 	addr := ":" + cfg.BackendPort
 	log.Printf("SGG backend escuchando en %s (env=%s)", addr, cfg.Env)
 	if err := r.Run(addr); err != nil {

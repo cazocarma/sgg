@@ -1,0 +1,22 @@
+# Env / secrets
+.env
+*.env.local
+
+# Brainstorming visual companion (trabajo temporal)
+.superpowers/
+
+# Go
+apps/backend/bin/
+*.exe
+
+# Node / Angular
+node_modules/
+apps/frontend/dist/
+apps/frontend/.angular/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

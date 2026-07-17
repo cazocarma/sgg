@@ -182,3 +182,170 @@ func (r *PgRepo) UpdateTipo(ctx context.Context, x TipoAnimal) (TipoAnimal, erro
 	}
 	return x, nil
 }
+
+// --- Dueno ---
+
+func (r *PgRepo) ListDueno(ctx context.Context) ([]Dueno, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id, nombre, activo FROM sgg.dueno ORDER BY nombre`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Dueno
+	for rows.Next() {
+		var d Dueno
+		if err := rows.Scan(&d.ID, &d.Nombre, &d.Activo); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+func (r *PgRepo) GetDueno(ctx context.Context, id int32) (Dueno, error) {
+	var d Dueno
+	err := r.pool.QueryRow(ctx, `SELECT id, nombre, activo FROM sgg.dueno WHERE id=$1`, id).
+		Scan(&d.ID, &d.Nombre, &d.Activo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Dueno{}, ErrNotFound
+	}
+	return d, err
+}
+
+func (r *PgRepo) CreateDueno(ctx context.Context, d Dueno) (Dueno, error) {
+	err := r.pool.QueryRow(ctx, `INSERT INTO sgg.dueno (nombre, activo) VALUES ($1,$2) RETURNING id`,
+		d.Nombre, d.Activo).Scan(&d.ID)
+	if isUnique(err) {
+		return Dueno{}, ErrConflict
+	}
+	return d, err
+}
+
+func (r *PgRepo) UpdateDueno(ctx context.Context, d Dueno) (Dueno, error) {
+	ct, err := r.pool.Exec(ctx, `UPDATE sgg.dueno SET nombre=$2, activo=$3 WHERE id=$1`,
+		d.ID, d.Nombre, d.Activo)
+	if isUnique(err) {
+		return Dueno{}, ErrConflict
+	}
+	if err != nil {
+		return Dueno{}, err
+	}
+	if ct.RowsAffected() == 0 {
+		return Dueno{}, ErrNotFound
+	}
+	return d, nil
+}
+
+// --- Establecimiento ---
+
+func (r *PgRepo) ListEstablecimiento(ctx context.Context) ([]Establecimiento, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id, nombre, rol_sag, activo FROM sgg.establecimiento ORDER BY nombre`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Establecimiento
+	for rows.Next() {
+		var e Establecimiento
+		var rolSag *string
+		if err := rows.Scan(&e.ID, &e.Nombre, &rolSag, &e.Activo); err != nil {
+			return nil, err
+		}
+		if rolSag != nil {
+			e.RolSag = *rolSag
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (r *PgRepo) GetEstablecimiento(ctx context.Context, id int32) (Establecimiento, error) {
+	var e Establecimiento
+	var rolSag *string
+	err := r.pool.QueryRow(ctx, `SELECT id, nombre, rol_sag, activo FROM sgg.establecimiento WHERE id=$1`, id).
+		Scan(&e.ID, &e.Nombre, &rolSag, &e.Activo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Establecimiento{}, ErrNotFound
+	}
+	if rolSag != nil {
+		e.RolSag = *rolSag
+	}
+	return e, err
+}
+
+func (r *PgRepo) CreateEstablecimiento(ctx context.Context, e Establecimiento) (Establecimiento, error) {
+	err := r.pool.QueryRow(ctx, `INSERT INTO sgg.establecimiento (nombre, rol_sag, activo)
+		VALUES ($1,$2,$3) RETURNING id`, e.Nombre, e.RolSag, e.Activo).Scan(&e.ID)
+	if isUnique(err) {
+		return Establecimiento{}, ErrConflict
+	}
+	return e, err
+}
+
+func (r *PgRepo) UpdateEstablecimiento(ctx context.Context, e Establecimiento) (Establecimiento, error) {
+	ct, err := r.pool.Exec(ctx, `UPDATE sgg.establecimiento SET nombre=$2, rol_sag=$3, activo=$4 WHERE id=$1`,
+		e.ID, e.Nombre, e.RolSag, e.Activo)
+	if isUnique(err) {
+		return Establecimiento{}, ErrConflict
+	}
+	if err != nil {
+		return Establecimiento{}, err
+	}
+	if ct.RowsAffected() == 0 {
+		return Establecimiento{}, ErrNotFound
+	}
+	return e, nil
+}
+
+// --- ProductoSanitario ---
+
+func (r *PgRepo) ListProducto(ctx context.Context) ([]ProductoSanitario, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id, nombre, tipo, activo FROM sgg.producto_sanitario ORDER BY nombre`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ProductoSanitario
+	for rows.Next() {
+		var p ProductoSanitario
+		if err := rows.Scan(&p.ID, &p.Nombre, &p.Tipo, &p.Activo); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (r *PgRepo) GetProducto(ctx context.Context, id int32) (ProductoSanitario, error) {
+	var p ProductoSanitario
+	err := r.pool.QueryRow(ctx, `SELECT id, nombre, tipo, activo FROM sgg.producto_sanitario WHERE id=$1`, id).
+		Scan(&p.ID, &p.Nombre, &p.Tipo, &p.Activo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ProductoSanitario{}, ErrNotFound
+	}
+	return p, err
+}
+
+func (r *PgRepo) CreateProducto(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error) {
+	err := r.pool.QueryRow(ctx, `INSERT INTO sgg.producto_sanitario (nombre, tipo, activo)
+		VALUES ($1,$2,$3) RETURNING id`, p.Nombre, p.Tipo, p.Activo).Scan(&p.ID)
+	if isUnique(err) {
+		return ProductoSanitario{}, ErrConflict
+	}
+	return p, err
+}
+
+func (r *PgRepo) UpdateProducto(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error) {
+	ct, err := r.pool.Exec(ctx, `UPDATE sgg.producto_sanitario SET nombre=$2, tipo=$3, activo=$4 WHERE id=$1`,
+		p.ID, p.Nombre, p.Tipo, p.Activo)
+	if isUnique(err) {
+		return ProductoSanitario{}, ErrConflict
+	}
+	if err != nil {
+		return ProductoSanitario{}, err
+	}
+	if ct.RowsAffected() == 0 {
+		return ProductoSanitario{}, ErrNotFound
+	}
+	return p, nil
+}

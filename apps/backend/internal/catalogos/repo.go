@@ -37,22 +37,22 @@ type TipoAnimalRepo interface {
 }
 
 type DuenoRepo interface {
-	List(ctx context.Context) ([]Dueno, error)
-	Get(ctx context.Context, id int32) (Dueno, error)
-	Create(ctx context.Context, d Dueno) (Dueno, error)
-	Update(ctx context.Context, d Dueno) (Dueno, error)
+	ListDueno(ctx context.Context) ([]Dueno, error)
+	GetDueno(ctx context.Context, id int32) (Dueno, error)
+	CreateDueno(ctx context.Context, d Dueno) (Dueno, error)
+	UpdateDueno(ctx context.Context, d Dueno) (Dueno, error)
 }
 
 type EstablecimientoRepo interface {
-	List(ctx context.Context) ([]Establecimiento, error)
-	Get(ctx context.Context, id int32) (Establecimiento, error)
-	Create(ctx context.Context, e Establecimiento) (Establecimiento, error)
-	Update(ctx context.Context, e Establecimiento) (Establecimiento, error)
+	ListEstablecimiento(ctx context.Context) ([]Establecimiento, error)
+	GetEstablecimiento(ctx context.Context, id int32) (Establecimiento, error)
+	CreateEstablecimiento(ctx context.Context, e Establecimiento) (Establecimiento, error)
+	UpdateEstablecimiento(ctx context.Context, e Establecimiento) (Establecimiento, error)
 }
 
 type ProductoSanitarioRepo interface {
-	List(ctx context.Context) ([]ProductoSanitario, error)
-	Get(ctx context.Context, id int32) (ProductoSanitario, error)
-	Create(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error)
-	Update(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error)
+	ListProducto(ctx context.Context) ([]ProductoSanitario, error)
+	GetProducto(ctx context.Context, id int32) (ProductoSanitario, error)
+	CreateProducto(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error)
+	UpdateProducto(ctx context.Context, p ProductoSanitario) (ProductoSanitario, error)
 }

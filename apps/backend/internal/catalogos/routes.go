@@ -28,5 +28,22 @@ func Register(rg *gin.RouterGroup, deps Deps) {
 	rg.GET("/tipos-animal/:id", tp.get)
 	rg.POST("/tipos-animal", tp.create)
 	rg.PUT("/tipos-animal/:id", tp.update)
-	// duenos, establecimientos, productos-sanitarios: Task 5
+
+	dn := duenoHandler{svc: NewDuenoService(repo)}
+	rg.GET("/duenos", dn.list)
+	rg.GET("/duenos/:id", dn.get)
+	rg.POST("/duenos", dn.create)
+	rg.PUT("/duenos/:id", dn.update)
+
+	est := establecimientoHandler{svc: NewEstablecimientoService(repo)}
+	rg.GET("/establecimientos", est.list)
+	rg.GET("/establecimientos/:id", est.get)
+	rg.POST("/establecimientos", est.create)
+	rg.PUT("/establecimientos/:id", est.update)
+
+	pr := productoHandler{svc: NewProductoSanitarioService(repo)}
+	rg.GET("/productos-sanitarios", pr.list)
+	rg.GET("/productos-sanitarios/:id", pr.get)
+	rg.POST("/productos-sanitarios", pr.create)
+	rg.PUT("/productos-sanitarios/:id", pr.update)
 }

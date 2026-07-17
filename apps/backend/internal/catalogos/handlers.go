@@ -220,3 +220,174 @@ func (h tipoHandler) update(c *gin.Context) {
 	}
 	httpx.OK(c, out)
 }
+
+type duenoHandler struct{ svc *DuenoService }
+
+func (h duenoHandler) list(c *gin.Context) {
+	items, err := h.svc.List(c.Request.Context())
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h duenoHandler) get(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	d, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, d)
+}
+
+func (h duenoHandler) create(c *gin.Context) {
+	var d Dueno
+	if err := c.ShouldBindJSON(&d); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), d)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h duenoHandler) update(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	var d Dueno
+	if err := c.ShouldBindJSON(&d); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	d.ID = id
+	out, err := h.svc.Update(c.Request.Context(), d)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}
+
+type establecimientoHandler struct{ svc *EstablecimientoService }
+
+func (h establecimientoHandler) list(c *gin.Context) {
+	items, err := h.svc.List(c.Request.Context())
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h establecimientoHandler) get(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	e, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, e)
+}
+
+func (h establecimientoHandler) create(c *gin.Context) {
+	var e Establecimiento
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h establecimientoHandler) update(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	var e Establecimiento
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	e.ID = id
+	out, err := h.svc.Update(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}
+
+type productoHandler struct{ svc *ProductoSanitarioService }
+
+func (h productoHandler) list(c *gin.Context) {
+	items, err := h.svc.List(c.Request.Context())
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h productoHandler) get(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	p, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, p)
+}
+
+func (h productoHandler) create(c *gin.Context) {
+	var p ProductoSanitario
+	if err := c.ShouldBindJSON(&p); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), p)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h productoHandler) update(c *gin.Context) {
+	id, ok := parseID32(c)
+	if !ok {
+		return
+	}
+	var p ProductoSanitario
+	if err := c.ShouldBindJSON(&p); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	p.ID = id
+	out, err := h.svc.Update(c.Request.Context(), p)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}

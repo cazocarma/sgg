@@ -1,0 +1,100 @@
+package catalogos
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"sgg-backend/internal/httpx"
+)
+
+// failFromErr mapea errores de dominio al envelope HTTP.
+func failFromErr(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.Fail(c, http.StatusNotFound, "no_encontrado", "no encontrado")
+	case errors.Is(err, ErrConflict):
+		httpx.Fail(c, http.StatusConflict, "conflicto", "ya existe un registro con esos datos")
+	case IsValidacion(err):
+		httpx.Fail(c, http.StatusBadRequest, "validacion", err.Error())
+	default:
+		httpx.Fail(c, http.StatusInternalServerError, "interno", "error interno")
+	}
+}
+
+func parseID16(c *gin.Context) (int16, bool) {
+	v, err := strconv.ParseInt(c.Param("id"), 10, 16)
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "id inválido")
+		return 0, false
+	}
+	return int16(v), true
+}
+
+func parseID32(c *gin.Context) (int32, bool) {
+	v, err := strconv.ParseInt(c.Param("id"), 10, 32)
+	if err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "id inválido")
+		return 0, false
+	}
+	return int32(v), true
+}
+
+type especieHandler struct{ svc *EspecieService }
+
+func (h especieHandler) list(c *gin.Context) {
+	items, err := h.svc.List(c.Request.Context())
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h especieHandler) get(c *gin.Context) {
+	id, ok := parseID16(c)
+	if !ok {
+		return
+	}
+	e, err := h.svc.Get(c.Request.Context(), id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, e)
+}
+
+func (h especieHandler) create(c *gin.Context) {
+	var e Especie
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Create(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h especieHandler) update(c *gin.Context) {
+	id, ok := parseID16(c)
+	if !ok {
+		return
+	}
+	var e Especie
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	e.ID = id
+	out, err := h.svc.Update(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}

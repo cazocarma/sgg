@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"sgg-backend/internal/catalogos"
 	"sgg-backend/internal/config"
 	"sgg-backend/internal/middleware"
 )
@@ -22,8 +23,7 @@ func New(cfg config.Config, pool *pgxpool.Pool) *gin.Engine {
 	api.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"pong": true})
 	})
-	// Las rutas de catálogos y ejemplares se registran en Task 3 y Task 7.
-	_ = pool
+	catalogos.Register(api, catalogos.Deps{Pool: pool})
 
 	return r
 }

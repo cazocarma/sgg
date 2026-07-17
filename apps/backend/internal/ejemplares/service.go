@@ -1,0 +1,62 @@
+package ejemplares
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"sgg-backend/internal/httpx"
+)
+
+// Service implementa las reglas de negocio de alta/edición/ficha de Ejemplar.
+type Service struct{ repo Repo }
+
+func NewService(r Repo) *Service { return &Service{repo: r} }
+
+var sexosValidos = map[string]bool{"hembra": true, "macho": true}
+var estadosValidos = map[string]bool{"activo": true, "vendido": true, "muerto": true}
+
+func (s *Service) validar(e Ejemplar, esAlta bool) error {
+	if strings.TrimSpace(e.CodigoInterno) == "" {
+		return fmt.Errorf("%w: el código interno es obligatorio", errValidacion)
+	}
+	if e.EspecieID <= 0 {
+		return fmt.Errorf("%w: la especie es obligatoria", errValidacion)
+	}
+	if !sexosValidos[e.Sexo] {
+		return fmt.Errorf("%w: sexo inválido (hembra|macho)", errValidacion)
+	}
+	if !esAlta && !estadosValidos[e.Estado] {
+		return fmt.Errorf("%w: estado inválido", errValidacion)
+	}
+	return nil
+}
+
+// Crear da de alta un ejemplar; asigna estado="activo" por defecto.
+func (s *Service) Crear(ctx context.Context, e Ejemplar) (Ejemplar, error) {
+	if e.Estado == "" {
+		e.Estado = "activo"
+	}
+	if err := s.validar(e, true); err != nil {
+		return Ejemplar{}, err
+	}
+	return s.repo.Create(ctx, e)
+}
+
+// Actualizar edita un ejemplar existente.
+func (s *Service) Actualizar(ctx context.Context, e Ejemplar) (Ejemplar, error) {
+	if err := s.validar(e, false); err != nil {
+		return Ejemplar{}, err
+	}
+	return s.repo.Update(ctx, e)
+}
+
+// Obtener retorna la ficha de un ejemplar por id.
+func (s *Service) Obtener(ctx context.Context, id string) (Ejemplar, error) {
+	return s.repo.GetByID(ctx, id)
+}
+
+// Listar retorna ejemplares paginados según el filtro.
+func (s *Service) Listar(ctx context.Context, f Filtro, p httpx.Page) ([]Ejemplar, int, error) {
+	return s.repo.List(ctx, f, p)
+}

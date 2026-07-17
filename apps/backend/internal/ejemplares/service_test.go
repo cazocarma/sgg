@@ -72,6 +72,28 @@ func TestActualizarValidaciones(t *testing.T) {
 	}
 }
 
+func TestCrearValidaEstadoReproductivo(t *testing.T) {
+	svc := NewService(&fakeRepo{})
+
+	invalido := "no-existe"
+	if _, err := svc.Crear(context.Background(), Ejemplar{
+		CodigoInterno: "V1", EspecieID: 1, Sexo: "hembra", EstadoReproductivo: &invalido,
+	}); err == nil {
+		t.Fatal("esperaba error por estado_reproductivo inválido")
+	}
+
+	valido := "prenada"
+	e, err := svc.Crear(context.Background(), Ejemplar{
+		CodigoInterno: "V1", EspecieID: 1, Sexo: "hembra", EstadoReproductivo: &valido,
+	})
+	if err != nil {
+		t.Fatalf("inesperado: %v", err)
+	}
+	if e.EstadoReproductivo == nil || *e.EstadoReproductivo != "prenada" {
+		t.Fatalf("esperaba conservar estado_reproductivo=prenada, got %+v", e.EstadoReproductivo)
+	}
+}
+
 type fakeSagRepo struct {
 	ejemplarExiste bool
 	getByIDErr     error

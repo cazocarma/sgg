@@ -15,6 +15,7 @@ func NewService(r Repo) *Service { return &Service{repo: r} }
 
 var sexosValidos = map[string]bool{"hembra": true, "macho": true}
 var estadosValidos = map[string]bool{"activo": true, "vendido": true, "muerto": true}
+var estadosReproductivosValidos = map[string]bool{"vacia": true, "prenada": true, "lactancia": true, "parida": true}
 
 func (s *Service) validar(e Ejemplar) error {
 	if strings.TrimSpace(e.CodigoInterno) == "" {
@@ -28,6 +29,9 @@ func (s *Service) validar(e Ejemplar) error {
 	}
 	if !estadosValidos[e.Estado] {
 		return fmt.Errorf("%w: estado inválido", errValidacion)
+	}
+	if e.EstadoReproductivo != nil && !estadosReproductivosValidos[*e.EstadoReproductivo] {
+		return fmt.Errorf("%w: estado reproductivo inválido (vacia|prenada|lactancia|parida)", errValidacion)
 	}
 	return nil
 }

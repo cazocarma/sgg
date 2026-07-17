@@ -18,6 +18,11 @@ func isUnique(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+func isFKViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
 // --- Especie ---
 
 func (r *PgRepo) List(ctx context.Context) ([]Especie, error) {
@@ -27,7 +32,7 @@ func (r *PgRepo) List(ctx context.Context) ([]Especie, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []Especie
+	out := []Especie{}
 	for rows.Next() {
 		var e Especie
 		if err := rows.Scan(&e.ID, &e.Codigo, &e.Nombre, &e.UsaGenetica, &e.UsaIA, &e.UsaDiio, &e.Activo); err != nil {
@@ -56,6 +61,9 @@ func (r *PgRepo) Create(ctx context.Context, e Especie) (Especie, error) {
 	if isUnique(err) {
 		return Especie{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return Especie{}, ErrReferencia
+	}
 	return e, err
 }
 
@@ -65,6 +73,9 @@ func (r *PgRepo) Update(ctx context.Context, e Especie) (Especie, error) {
 		e.ID, e.Codigo, e.Nombre, e.UsaGenetica, e.UsaIA, e.UsaDiio, e.Activo)
 	if isUnique(err) {
 		return Especie{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return Especie{}, ErrReferencia
 	}
 	if err != nil {
 		return Especie{}, err
@@ -84,7 +95,7 @@ func (r *PgRepo) ListRaza(ctx context.Context, especieID int16) ([]Raza, error) 
 		return nil, err
 	}
 	defer rows.Close()
-	var out []Raza
+	out := []Raza{}
 	for rows.Next() {
 		var x Raza
 		if err := rows.Scan(&x.ID, &x.EspecieID, &x.Nombre, &x.Activo); err != nil {
@@ -111,6 +122,9 @@ func (r *PgRepo) CreateRaza(ctx context.Context, x Raza) (Raza, error) {
 	if isUnique(err) {
 		return Raza{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return Raza{}, ErrReferencia
+	}
 	return x, err
 }
 
@@ -119,6 +133,9 @@ func (r *PgRepo) UpdateRaza(ctx context.Context, x Raza) (Raza, error) {
 		x.ID, x.EspecieID, x.Nombre, x.Activo)
 	if isUnique(err) {
 		return Raza{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return Raza{}, ErrReferencia
 	}
 	if err != nil {
 		return Raza{}, err
@@ -138,7 +155,7 @@ func (r *PgRepo) ListTipo(ctx context.Context, especieID int16) ([]TipoAnimal, e
 		return nil, err
 	}
 	defer rows.Close()
-	var out []TipoAnimal
+	out := []TipoAnimal{}
 	for rows.Next() {
 		var x TipoAnimal
 		if err := rows.Scan(&x.ID, &x.EspecieID, &x.Nombre, &x.Activo); err != nil {
@@ -165,6 +182,9 @@ func (r *PgRepo) CreateTipo(ctx context.Context, x TipoAnimal) (TipoAnimal, erro
 	if isUnique(err) {
 		return TipoAnimal{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return TipoAnimal{}, ErrReferencia
+	}
 	return x, err
 }
 
@@ -173,6 +193,9 @@ func (r *PgRepo) UpdateTipo(ctx context.Context, x TipoAnimal) (TipoAnimal, erro
 		x.ID, x.EspecieID, x.Nombre, x.Activo)
 	if isUnique(err) {
 		return TipoAnimal{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return TipoAnimal{}, ErrReferencia
 	}
 	if err != nil {
 		return TipoAnimal{}, err
@@ -191,7 +214,7 @@ func (r *PgRepo) ListDueno(ctx context.Context) ([]Dueno, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []Dueno
+	out := []Dueno{}
 	for rows.Next() {
 		var d Dueno
 		if err := rows.Scan(&d.ID, &d.Nombre, &d.Activo); err != nil {
@@ -218,6 +241,9 @@ func (r *PgRepo) CreateDueno(ctx context.Context, d Dueno) (Dueno, error) {
 	if isUnique(err) {
 		return Dueno{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return Dueno{}, ErrReferencia
+	}
 	return d, err
 }
 
@@ -226,6 +252,9 @@ func (r *PgRepo) UpdateDueno(ctx context.Context, d Dueno) (Dueno, error) {
 		d.ID, d.Nombre, d.Activo)
 	if isUnique(err) {
 		return Dueno{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return Dueno{}, ErrReferencia
 	}
 	if err != nil {
 		return Dueno{}, err
@@ -244,7 +273,7 @@ func (r *PgRepo) ListEstablecimiento(ctx context.Context) ([]Establecimiento, er
 		return nil, err
 	}
 	defer rows.Close()
-	var out []Establecimiento
+	out := []Establecimiento{}
 	for rows.Next() {
 		var e Establecimiento
 		var rolSag *string
@@ -279,6 +308,9 @@ func (r *PgRepo) CreateEstablecimiento(ctx context.Context, e Establecimiento) (
 	if isUnique(err) {
 		return Establecimiento{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return Establecimiento{}, ErrReferencia
+	}
 	return e, err
 }
 
@@ -287,6 +319,9 @@ func (r *PgRepo) UpdateEstablecimiento(ctx context.Context, e Establecimiento) (
 		e.ID, e.Nombre, e.RolSag, e.Activo)
 	if isUnique(err) {
 		return Establecimiento{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return Establecimiento{}, ErrReferencia
 	}
 	if err != nil {
 		return Establecimiento{}, err
@@ -305,7 +340,7 @@ func (r *PgRepo) ListProducto(ctx context.Context) ([]ProductoSanitario, error) 
 		return nil, err
 	}
 	defer rows.Close()
-	var out []ProductoSanitario
+	out := []ProductoSanitario{}
 	for rows.Next() {
 		var p ProductoSanitario
 		if err := rows.Scan(&p.ID, &p.Nombre, &p.Tipo, &p.Activo); err != nil {
@@ -332,6 +367,9 @@ func (r *PgRepo) CreateProducto(ctx context.Context, p ProductoSanitario) (Produ
 	if isUnique(err) {
 		return ProductoSanitario{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return ProductoSanitario{}, ErrReferencia
+	}
 	return p, err
 }
 
@@ -340,6 +378,9 @@ func (r *PgRepo) UpdateProducto(ctx context.Context, p ProductoSanitario) (Produ
 		p.ID, p.Nombre, p.Tipo, p.Activo)
 	if isUnique(err) {
 		return ProductoSanitario{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return ProductoSanitario{}, ErrReferencia
 	}
 	if err != nil {
 		return ProductoSanitario{}, err

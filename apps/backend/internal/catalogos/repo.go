@@ -6,8 +6,9 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("no encontrado")
-	ErrConflict = errors.New("conflicto")
+	ErrNotFound   = errors.New("no encontrado")
+	ErrConflict   = errors.New("conflicto")
+	ErrReferencia = errors.New("referencia inexistente")
 )
 
 var errValidacion = errors.New("validación")

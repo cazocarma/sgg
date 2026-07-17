@@ -17,6 +17,8 @@ func failFromErr(c *gin.Context, err error) {
 		httpx.Fail(c, http.StatusNotFound, "no_encontrado", "no encontrado")
 	case errors.Is(err, ErrConflict):
 		httpx.Fail(c, http.StatusConflict, "conflicto", "ya existe un registro con esos datos")
+	case errors.Is(err, ErrReferencia):
+		httpx.Fail(c, http.StatusConflict, "referencia_invalida", "una referencia (id relacionado) no existe")
 	case IsValidacion(err):
 		httpx.Fail(c, http.StatusBadRequest, "validacion", err.Error())
 	default:

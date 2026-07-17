@@ -22,6 +22,11 @@ func isUnique(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+func isFKViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
 const ejemplarColumns = `id, codigo_interno, especie_id, raza_id, tipo_id, sexo, fecha_nacimiento,
 	estado, estado_reproductivo, dueno_id, establecimiento_id, madre_id, padre_id, observaciones,
 	creado_en, actualizado_en`
@@ -48,6 +53,9 @@ func (r *PgRepo) Create(ctx context.Context, e Ejemplar) (Ejemplar, error) {
 	if isUnique(err) {
 		return Ejemplar{}, ErrConflict
 	}
+	if isFKViolation(err) {
+		return Ejemplar{}, ErrReferencia
+	}
 	if err != nil {
 		return Ejemplar{}, err
 	}
@@ -66,6 +74,9 @@ func (r *PgRepo) Update(ctx context.Context, e Ejemplar) (Ejemplar, error) {
 	)
 	if isUnique(err) {
 		return Ejemplar{}, ErrConflict
+	}
+	if isFKViolation(err) {
+		return Ejemplar{}, ErrReferencia
 	}
 	if err != nil {
 		return Ejemplar{}, err
@@ -156,7 +167,7 @@ func (r *PgRepo) List(ctx context.Context, f Filtro, p httpx.Page) ([]Ejemplar, 
 	}
 	defer rows.Close()
 
-	var out []Ejemplar
+	out := []Ejemplar{}
 	total := 0
 	for rows.Next() {
 		var e Ejemplar

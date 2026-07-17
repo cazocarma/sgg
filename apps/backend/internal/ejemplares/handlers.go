@@ -1,0 +1,118 @@
+package ejemplares
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"sgg-backend/internal/httpx"
+)
+
+// failFromErr mapea errores de dominio al envelope HTTP.
+func failFromErr(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.Fail(c, http.StatusNotFound, "no_encontrado", "no encontrado")
+	case errors.Is(err, ErrConflict):
+		httpx.Fail(c, http.StatusConflict, "conflicto", "ya existe un registro con esos datos")
+	case IsValidacion(err):
+		httpx.Fail(c, http.StatusBadRequest, "validacion", err.Error())
+	default:
+		httpx.Fail(c, http.StatusInternalServerError, "interno", "error interno")
+	}
+}
+
+// parseFiltro arma el Filtro a partir de los query params presentes; un campo
+// queda en nil si el parámetro está ausente o si su valor no es válido.
+func parseFiltro(c *gin.Context) Filtro {
+	var f Filtro
+
+	if v, ok := c.GetQuery("especie_id"); ok {
+		if n, err := strconv.ParseInt(v, 10, 16); err == nil {
+			especieID := int16(n)
+			f.EspecieID = &especieID
+		}
+	}
+	if v, ok := c.GetQuery("dueno_id"); ok {
+		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
+			duenoID := int32(n)
+			f.DuenoID = &duenoID
+		}
+	}
+	if v, ok := c.GetQuery("establecimiento_id"); ok {
+		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
+			establecimientoID := int32(n)
+			f.EstablecimientoID = &establecimientoID
+		}
+	}
+	if v, ok := c.GetQuery("estado"); ok {
+		f.Estado = &v
+	}
+	if v, ok := c.GetQuery("estado_reproductivo"); ok {
+		f.EstadoReproductivo = &v
+	}
+	if v, ok := c.GetQuery("con_diio"); ok {
+		if b, err := strconv.ParseBool(v); err == nil {
+			f.ConDiio = &b
+		}
+	}
+	if v, ok := c.GetQuery("buscar"); ok {
+		f.Buscar = v
+	}
+
+	return f
+}
+
+type handler struct{ svc *Service }
+
+func (h handler) list(c *gin.Context) {
+	f := parseFiltro(c)
+	page := httpx.ParsePage(c)
+
+	items, total, err := h.svc.Listar(c.Request.Context(), f, page)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Collection(c, items, page, total)
+}
+
+func (h handler) get(c *gin.Context) {
+	e, err := h.svc.Obtener(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, e)
+}
+
+func (h handler) create(c *gin.Context) {
+	var e Ejemplar
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.svc.Crear(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h handler) update(c *gin.Context) {
+	var e Ejemplar
+	if err := c.ShouldBindJSON(&e); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	e.ID = c.Param("id")
+	out, err := h.svc.Actualizar(c.Request.Context(), e)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, out)
+}

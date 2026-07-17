@@ -8,6 +8,7 @@ import (
 
 	"sgg-backend/internal/catalogos"
 	"sgg-backend/internal/config"
+	"sgg-backend/internal/ejemplares"
 	"sgg-backend/internal/middleware"
 )
 
@@ -24,6 +25,7 @@ func New(cfg config.Config, pool *pgxpool.Pool) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"pong": true})
 	})
 	catalogos.Register(api, catalogos.Deps{Pool: pool})
+	ejemplares.Register(api, ejemplares.Deps{Pool: pool})
 
 	return r
 }

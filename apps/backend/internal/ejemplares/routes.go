@@ -1,0 +1,19 @@
+package ejemplares
+
+import (
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Deps struct{ Pool *pgxpool.Pool }
+
+// Register monta las rutas de ejemplares bajo el grupo dado.
+func Register(rg *gin.RouterGroup, deps Deps) {
+	repo := NewPgRepo(deps.Pool)
+	h := handler{svc: NewService(repo)}
+
+	rg.GET("/ejemplares", h.list)
+	rg.GET("/ejemplares/:id", h.get)
+	rg.POST("/ejemplares", h.create)
+	rg.PUT("/ejemplares/:id", h.update)
+}

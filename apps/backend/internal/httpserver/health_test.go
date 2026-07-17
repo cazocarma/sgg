@@ -23,3 +23,12 @@ func TestHealthOK(t *testing.T) {
 		t.Fatalf("body got %v", body)
 	}
 }
+
+func TestPingRequiresToken(t *testing.T) {
+	gin := New(config.Config{APIToken: "tok"})
+	w := httptest.NewRecorder()
+	gin.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/ping", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("ping sin token got %d want 401", w.Code)
+	}
+}

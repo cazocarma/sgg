@@ -199,6 +199,94 @@ func (r *PgRepo) GetSag(ctx context.Context, ejemplarID string) (*EjemplarSag, e
 	return &s, nil
 }
 
+const diioColumns = `id, diio_completo, diio_sag, diio_formateado, fecha_asignacion, fecha_baja,
+	motivo, observaciones`
+
+func scanDiio(row pgx.Row) (Diio, error) {
+	var d Diio
+	err := row.Scan(
+		&d.ID, &d.DiioCompleto, &d.DiioSag, &d.DiioFormateado, &d.FechaAsignacion, &d.FechaBaja,
+		&d.Motivo, &d.Observaciones,
+	)
+	return d, err
+}
+
+// ListDiio retorna el historial de DIIO de un ejemplar, más recientes primero.
+func (r *PgRepo) ListDiio(ctx context.Context, ejemplarID string) ([]Diio, error) {
+	rows, err := r.pool.Query(ctx, `SELECT `+diioColumns+`
+		FROM sgg.ejemplar_diio WHERE ejemplar_id=$1
+		ORDER BY fecha_asignacion DESC, id DESC`, ejemplarID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []Diio
+	for rows.Next() {
+		d, err := scanDiio(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// Asignar inserta el primer DIIO vigente de un ejemplar. El índice único
+// parcial ux_diio_vigente_por_ejemplar hace que un segundo intento de
+// asignación (ya hay uno vigente) o un DIIO duplicado entre vigentes
+// (ux_diio_completo_vigente) resulten en ErrConflict.
+func (r *PgRepo) Asignar(ctx context.Context, ejemplarID string, d Diio) (Diio, error) {
+	err := r.pool.QueryRow(ctx, `INSERT INTO sgg.ejemplar_diio
+		(ejemplar_id, diio_completo, diio_sag, diio_formateado, motivo, observaciones)
+		VALUES ($1,$2,$3,$4,$5,$6)
+		RETURNING id, fecha_asignacion`,
+		ejemplarID, d.DiioCompleto, d.DiioSag, d.DiioFormateado, d.Motivo, d.Observaciones,
+	).Scan(&d.ID, &d.FechaAsignacion)
+	if isUnique(err) {
+		return Diio{}, ErrConflict
+	}
+	if err != nil {
+		return Diio{}, err
+	}
+	return d, nil
+}
+
+// Cambiar da de baja el DIIO vigente del ejemplar (si existe) y da de alta el
+// nuevo, en una única transacción: si el INSERT falla (p. ej. DIIO duplicado
+// entre vigentes), la baja del anterior se revierte.
+func (r *PgRepo) Cambiar(ctx context.Context, ejemplarID string, nuevo Diio) (Diio, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Diio{}, err
+	}
+	defer tx.Rollback(ctx) // no-op si ya hubo Commit
+
+	if _, err := tx.Exec(ctx, `UPDATE sgg.ejemplar_diio
+		SET fecha_baja = current_date
+		WHERE ejemplar_id=$1 AND fecha_baja IS NULL`, ejemplarID); err != nil {
+		return Diio{}, err
+	}
+
+	err = tx.QueryRow(ctx, `INSERT INTO sgg.ejemplar_diio
+		(ejemplar_id, diio_completo, diio_sag, diio_formateado, motivo, observaciones)
+		VALUES ($1,$2,$3,$4,$5,$6)
+		RETURNING id, fecha_asignacion`,
+		ejemplarID, nuevo.DiioCompleto, nuevo.DiioSag, nuevo.DiioFormateado, nuevo.Motivo, nuevo.Observaciones,
+	).Scan(&nuevo.ID, &nuevo.FechaAsignacion)
+	if isUnique(err) {
+		return Diio{}, ErrConflict
+	}
+	if err != nil {
+		return Diio{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return Diio{}, err
+	}
+	return nuevo, nil
+}
+
 // UpsertSag crea o reemplaza los datos SAG de un ejemplar.
 func (r *PgRepo) UpsertSag(ctx context.Context, ejemplarID string, s EjemplarSag) error {
 	_, err := r.pool.Exec(ctx, `INSERT INTO sgg.ejemplar_sag

@@ -33,3 +33,13 @@ type SagRepo interface {
 	GetSag(ctx context.Context, ejemplarID string) (*EjemplarSag, error)
 	UpsertSag(ctx context.Context, ejemplarID string, s EjemplarSag) error
 }
+
+// DiioRepo abstrae la persistencia del historial de DIIO/arete de un ejemplar.
+// Es la dependencia mínima que necesita DiioService (ISP) y permite un fake
+// liviano en los tests del service.
+type DiioRepo interface {
+	GetByID(ctx context.Context, id string) (Ejemplar, error)
+	ListDiio(ctx context.Context, ejemplarID string) ([]Diio, error)
+	Asignar(ctx context.Context, ejemplarID string, d Diio) (Diio, error)
+	Cambiar(ctx context.Context, ejemplarID string, nuevo Diio) (Diio, error)
+}

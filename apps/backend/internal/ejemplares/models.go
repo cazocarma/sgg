@@ -33,6 +33,20 @@ type EjemplarSag struct {
 	Notas                       *string `json:"notas"`
 }
 
+// Diio representa una fila de historial de arete/DIIO de un ejemplar
+// (sgg.ejemplar_diio). A lo sumo una fila por ejemplar está vigente
+// (FechaBaja == nil) en un momento dado.
+type Diio struct {
+	ID              int64      `json:"id"`
+	DiioCompleto    string     `json:"diio_completo"`
+	DiioSag         *string    `json:"diio_sag"`
+	DiioFormateado  *string    `json:"diio_formateado"`
+	FechaAsignacion time.Time  `json:"fecha_asignacion"`
+	FechaBaja       *time.Time `json:"fecha_baja"`
+	Motivo          string     `json:"motivo"`
+	Observaciones   *string    `json:"observaciones"`
+}
+
 // Filtro describe los criterios opcionales de búsqueda para Listar.
 type Filtro struct {
 	EspecieID          *int16

@@ -66,8 +66,9 @@ func parseFiltro(c *gin.Context) Filtro {
 }
 
 type handler struct {
-	svc    *Service
-	sagSvc *SagService
+	svc     *Service
+	sagSvc  *SagService
+	diioSvc *DiioService
 }
 
 func (h handler) list(c *gin.Context) {
@@ -140,4 +141,41 @@ func (h handler) putSag(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, sag)
+}
+
+func (h handler) listDiios(c *gin.Context) {
+	items, err := h.diioSvc.Historial(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, items)
+}
+
+func (h handler) asignarDiio(c *gin.Context) {
+	var d Diio
+	if err := c.ShouldBindJSON(&d); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.diioSvc.Asignar(c.Request.Context(), c.Param("id"), d)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
+}
+
+func (h handler) cambiarDiio(c *gin.Context) {
+	var d Diio
+	if err := c.ShouldBindJSON(&d); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	out, err := h.diioSvc.Cambiar(c.Request.Context(), c.Param("id"), d)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.Created(c, out)
 }

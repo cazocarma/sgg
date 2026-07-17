@@ -17,7 +17,7 @@ type Ejemplar struct {
 	EstablecimientoID  *int32     `json:"establecimiento_id"`
 	MadreID            *string    `json:"madre_id"`
 	PadreID            *string    `json:"padre_id"`
-	Observaciones      string     `json:"observaciones"`
+	Observaciones      *string    `json:"observaciones"`
 	CreadoEn           time.Time  `json:"creado_en"`
 	ActualizadoEn      time.Time  `json:"actualizado_en"`
 }

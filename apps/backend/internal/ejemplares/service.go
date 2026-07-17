@@ -16,7 +16,7 @@ func NewService(r Repo) *Service { return &Service{repo: r} }
 var sexosValidos = map[string]bool{"hembra": true, "macho": true}
 var estadosValidos = map[string]bool{"activo": true, "vendido": true, "muerto": true}
 
-func (s *Service) validar(e Ejemplar, esAlta bool) error {
+func (s *Service) validar(e Ejemplar) error {
 	if strings.TrimSpace(e.CodigoInterno) == "" {
 		return fmt.Errorf("%w: el código interno es obligatorio", errValidacion)
 	}
@@ -26,7 +26,7 @@ func (s *Service) validar(e Ejemplar, esAlta bool) error {
 	if !sexosValidos[e.Sexo] {
 		return fmt.Errorf("%w: sexo inválido (hembra|macho)", errValidacion)
 	}
-	if !esAlta && !estadosValidos[e.Estado] {
+	if !estadosValidos[e.Estado] {
 		return fmt.Errorf("%w: estado inválido", errValidacion)
 	}
 	return nil
@@ -37,7 +37,7 @@ func (s *Service) Crear(ctx context.Context, e Ejemplar) (Ejemplar, error) {
 	if e.Estado == "" {
 		e.Estado = "activo"
 	}
-	if err := s.validar(e, true); err != nil {
+	if err := s.validar(e); err != nil {
 		return Ejemplar{}, err
 	}
 	return s.repo.Create(ctx, e)
@@ -45,7 +45,7 @@ func (s *Service) Crear(ctx context.Context, e Ejemplar) (Ejemplar, error) {
 
 // Actualizar edita un ejemplar existente.
 func (s *Service) Actualizar(ctx context.Context, e Ejemplar) (Ejemplar, error) {
-	if err := s.validar(e, false); err != nil {
+	if err := s.validar(e); err != nil {
 		return Ejemplar{}, err
 	}
 	return s.repo.Update(ctx, e)

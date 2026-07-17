@@ -178,3 +178,41 @@ func (r *PgRepo) List(ctx context.Context, f Filtro, p httpx.Page) ([]Ejemplar, 
 const ejemplarColumnsAliased = `e.id, e.codigo_interno, e.especie_id, e.raza_id, e.tipo_id, e.sexo, e.fecha_nacimiento,
 	e.estado, e.estado_reproductivo, e.dueno_id, e.establecimiento_id, e.madre_id, e.padre_id, e.observaciones,
 	e.creado_en, e.actualizado_en`
+
+const ejemplarSagColumns = `pabco, categoria, establecimiento_nacimiento_id, historial_anabolicos,
+	existe_en_sag, notas`
+
+// GetSag retorna los datos SAG de un ejemplar, o nil (sin error) si no existe fila.
+func (r *PgRepo) GetSag(ctx context.Context, ejemplarID string) (*EjemplarSag, error) {
+	var s EjemplarSag
+	err := r.pool.QueryRow(ctx, `SELECT `+ejemplarSagColumns+`
+		FROM sgg.ejemplar_sag WHERE ejemplar_id=$1`, ejemplarID).Scan(
+		&s.PABCO, &s.Categoria, &s.EstablecimientoNacimientoID, &s.HistorialAnabolicos,
+		&s.ExisteEnSag, &s.Notas,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+// UpsertSag crea o reemplaza los datos SAG de un ejemplar.
+func (r *PgRepo) UpsertSag(ctx context.Context, ejemplarID string, s EjemplarSag) error {
+	_, err := r.pool.Exec(ctx, `INSERT INTO sgg.ejemplar_sag
+		(ejemplar_id, pabco, categoria, establecimiento_nacimiento_id, historial_anabolicos, existe_en_sag, notas)
+		VALUES ($1,$2,$3,$4,$5,$6,$7)
+		ON CONFLICT (ejemplar_id) DO UPDATE SET
+			pabco = EXCLUDED.pabco,
+			categoria = EXCLUDED.categoria,
+			establecimiento_nacimiento_id = EXCLUDED.establecimiento_nacimiento_id,
+			historial_anabolicos = EXCLUDED.historial_anabolicos,
+			existe_en_sag = EXCLUDED.existe_en_sag,
+			notas = EXCLUDED.notas`,
+		ejemplarID, s.PABCO, s.Categoria, s.EstablecimientoNacimientoID,
+		s.HistorialAnabolicos, s.ExisteEnSag, s.Notas,
+	)
+	return err
+}

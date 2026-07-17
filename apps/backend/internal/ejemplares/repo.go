@@ -24,3 +24,12 @@ type Repo interface {
 	GetByID(ctx context.Context, id string) (Ejemplar, error)
 	List(ctx context.Context, f Filtro, p httpx.Page) ([]Ejemplar, int, error)
 }
+
+// SagRepo abstrae la persistencia del bloque SAG 1:1 de un ejemplar. Es la
+// dependencia mínima que necesita SagService (ISP: no exige Create/Update/List,
+// que SagService no usa) y permite un fake liviano en los tests del service.
+type SagRepo interface {
+	GetByID(ctx context.Context, id string) (Ejemplar, error)
+	GetSag(ctx context.Context, ejemplarID string) (*EjemplarSag, error)
+	UpsertSag(ctx context.Context, ejemplarID string, s EjemplarSag) error
+}

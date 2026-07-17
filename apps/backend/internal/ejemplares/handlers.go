@@ -65,7 +65,10 @@ func parseFiltro(c *gin.Context) Filtro {
 	return f
 }
 
-type handler struct{ svc *Service }
+type handler struct {
+	svc    *Service
+	sagSvc *SagService
+}
 
 func (h handler) list(c *gin.Context) {
 	f := parseFiltro(c)
@@ -115,4 +118,26 @@ func (h handler) update(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, out)
+}
+
+func (h handler) getSag(c *gin.Context) {
+	sag, err := h.sagSvc.ObtenerSag(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, sag)
+}
+
+func (h handler) putSag(c *gin.Context) {
+	var sag EjemplarSag
+	if err := c.ShouldBindJSON(&sag); err != nil {
+		httpx.Fail(c, http.StatusBadRequest, "validacion", "cuerpo inválido")
+		return
+	}
+	if err := h.sagSvc.GuardarSag(c.Request.Context(), c.Param("id"), sag); err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, sag)
 }

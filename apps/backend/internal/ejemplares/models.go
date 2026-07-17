@@ -22,6 +22,17 @@ type Ejemplar struct {
 	ActualizadoEn      time.Time  `json:"actualizado_en"`
 }
 
+// EjemplarSag representa el bloque 1:1 de seguimiento SAG de un ejemplar
+// (sgg.ejemplar_sag).
+type EjemplarSag struct {
+	PABCO                       bool    `json:"pabco"`
+	Categoria                   *string `json:"categoria"`
+	EstablecimientoNacimientoID *int32  `json:"establecimiento_nacimiento_id"`
+	HistorialAnabolicos         *string `json:"historial_anabolicos"`
+	ExisteEnSag                 bool    `json:"existe_en_sag"`
+	Notas                       *string `json:"notas"`
+}
+
 // Filtro describe los criterios opcionales de búsqueda para Listar.
 type Filtro struct {
 	EspecieID          *int16

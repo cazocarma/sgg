@@ -71,6 +71,65 @@ func TestActualizarValidaciones(t *testing.T) {
 	}
 }
 
+type fakeSagRepo struct {
+	ejemplarExiste bool
+	getByIDErr     error
+	sagErr         error
+	savedID        string
+	saved          EjemplarSag
+}
+
+func (f *fakeSagRepo) GetByID(_ context.Context, id string) (Ejemplar, error) {
+	if f.getByIDErr != nil {
+		return Ejemplar{}, f.getByIDErr
+	}
+	if !f.ejemplarExiste {
+		return Ejemplar{}, ErrNotFound
+	}
+	return Ejemplar{ID: id}, nil
+}
+func (f *fakeSagRepo) GetSag(_ context.Context, _ string) (*EjemplarSag, error) {
+	return nil, f.sagErr
+}
+func (f *fakeSagRepo) UpsertSag(_ context.Context, ejemplarID string, s EjemplarSag) error {
+	f.savedID = ejemplarID
+	f.saved = s
+	return f.sagErr
+}
+
+func TestGuardarSagEjemplarInexistente(t *testing.T) {
+	svc := NewSagService(&fakeSagRepo{ejemplarExiste: false})
+	categoria := "vaquilla"
+	err := svc.GuardarSag(context.Background(), "no-existe", EjemplarSag{PABCO: true, Categoria: &categoria})
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("esperaba ErrNotFound, got %v", err)
+	}
+}
+
+func TestGuardarSagEjemplarExistentePersiste(t *testing.T) {
+	repo := &fakeSagRepo{ejemplarExiste: true}
+	svc := NewSagService(repo)
+	categoria := "vaquilla"
+	sag := EjemplarSag{PABCO: true, Categoria: &categoria, ExisteEnSag: true}
+
+	if err := svc.GuardarSag(context.Background(), "abc", sag); err != nil {
+		t.Fatalf("inesperado: %v", err)
+	}
+	if repo.savedID != "abc" {
+		t.Fatalf("esperaba persistir contra ejemplar_id=abc, got %q", repo.savedID)
+	}
+	if !repo.saved.PABCO || repo.saved.Categoria == nil || *repo.saved.Categoria != "vaquilla" || !repo.saved.ExisteEnSag {
+		t.Fatalf("datos SAG persistidos inválidos: %+v", repo.saved)
+	}
+}
+
+func TestObtenerSagEjemplarInexistente(t *testing.T) {
+	svc := NewSagService(&fakeSagRepo{ejemplarExiste: false})
+	if _, err := svc.ObtenerSag(context.Background(), "no-existe"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("esperaba ErrNotFound, got %v", err)
+	}
+}
+
 func TestObtenerYListar(t *testing.T) {
 	svc := NewService(&fakeRepo{})
 	e, err := svc.Obtener(context.Background(), "abc")

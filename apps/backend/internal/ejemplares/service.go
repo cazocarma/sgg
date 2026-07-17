@@ -60,3 +60,26 @@ func (s *Service) Obtener(ctx context.Context, id string) (Ejemplar, error) {
 func (s *Service) Listar(ctx context.Context, f Filtro, p httpx.Page) ([]Ejemplar, int, error) {
 	return s.repo.List(ctx, f, p)
 }
+
+// SagService implementa las reglas de negocio del bloque SAG 1:1 de un ejemplar.
+type SagService struct{ repo SagRepo }
+
+func NewSagService(r SagRepo) *SagService { return &SagService{repo: r} }
+
+// ObtenerSag retorna los datos SAG de un ejemplar existente; el resultado es
+// nil (sin error) si el ejemplar existe pero todavía no tiene fila SAG cargada.
+func (s *SagService) ObtenerSag(ctx context.Context, ejemplarID string) (*EjemplarSag, error) {
+	if _, err := s.repo.GetByID(ctx, ejemplarID); err != nil {
+		return nil, err
+	}
+	return s.repo.GetSag(ctx, ejemplarID)
+}
+
+// GuardarSag crea o actualiza los datos SAG de un ejemplar, validando primero
+// que el ejemplar exista.
+func (s *SagService) GuardarSag(ctx context.Context, ejemplarID string, sag EjemplarSag) error {
+	if _, err := s.repo.GetByID(ctx, ejemplarID); err != nil {
+		return err
+	}
+	return s.repo.UpsertSag(ctx, ejemplarID, sag)
+}

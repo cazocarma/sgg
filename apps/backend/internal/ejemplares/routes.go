@@ -10,10 +10,12 @@ type Deps struct{ Pool *pgxpool.Pool }
 // Register monta las rutas de ejemplares bajo el grupo dado.
 func Register(rg *gin.RouterGroup, deps Deps) {
 	repo := NewPgRepo(deps.Pool)
-	h := handler{svc: NewService(repo)}
+	h := handler{svc: NewService(repo), sagSvc: NewSagService(repo)}
 
 	rg.GET("/ejemplares", h.list)
 	rg.GET("/ejemplares/:id", h.get)
 	rg.POST("/ejemplares", h.create)
 	rg.PUT("/ejemplares/:id", h.update)
+	rg.GET("/ejemplares/:id/sag", h.getSag)
+	rg.PUT("/ejemplares/:id/sag", h.putSag)
 }

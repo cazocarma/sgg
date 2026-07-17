@@ -66,9 +66,10 @@ func parseFiltro(c *gin.Context) Filtro {
 }
 
 type handler struct {
-	svc     *Service
-	sagSvc  *SagService
-	diioSvc *DiioService
+	svc           *Service
+	sagSvc        *SagService
+	diioSvc       *DiioService
+	genealogiaSvc *GenealogiaService
 }
 
 func (h handler) list(c *gin.Context) {
@@ -83,13 +84,29 @@ func (h handler) list(c *gin.Context) {
 	httpx.Collection(c, items, page, total)
 }
 
+// get responde la ficha completa del ejemplar (Task 10): datos base + bloque
+// SAG (Task 8) + historial de DIIO (Task 9), ensamblados en una sola Ficha.
 func (h handler) get(c *gin.Context) {
-	e, err := h.svc.Obtener(c.Request.Context(), c.Param("id"))
+	ctx := c.Request.Context()
+	id := c.Param("id")
+
+	e, err := h.svc.Obtener(ctx, id)
 	if err != nil {
 		failFromErr(c, err)
 		return
 	}
-	httpx.OK(c, e)
+	sag, err := h.sagSvc.ObtenerSag(ctx, id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	diios, err := h.diioSvc.Historial(ctx, id)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+
+	httpx.OK(c, EnsamblarFicha(e, sag, diios))
 }
 
 func (h handler) create(c *gin.Context) {
@@ -164,6 +181,24 @@ func (h handler) asignarDiio(c *gin.Context) {
 		return
 	}
 	httpx.Created(c, out)
+}
+
+// genealogia responde el árbol ascendente de genealogía del ejemplar
+// (Task 10), hasta `niveles` generaciones (query param opcional; ver
+// GenealogiaService.Ascendencia para el default/clamp).
+func (h handler) genealogia(c *gin.Context) {
+	niveles := 0
+	if v, ok := c.GetQuery("niveles"); ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			niveles = n
+		}
+	}
+	nodo, err := h.genealogiaSvc.Ascendencia(c.Request.Context(), c.Param("id"), niveles)
+	if err != nil {
+		failFromErr(c, err)
+		return
+	}
+	httpx.OK(c, nodo)
 }
 
 func (h handler) cambiarDiio(c *gin.Context) {

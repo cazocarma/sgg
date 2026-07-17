@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"sgg-backend/internal/httpx"
 )
@@ -138,5 +139,44 @@ func TestObtenerYListar(t *testing.T) {
 	}
 	if _, _, err := svc.Listar(context.Background(), Filtro{}, httpx.Page{Limit: 50}); err != nil {
 		t.Fatalf("listar inesperado: %v", err)
+	}
+}
+
+func TestEnsamblarFichaMarcaDiioVigente(t *testing.T) {
+	baja := time.Now()
+	diios := []Diio{
+		{ID: 1, DiioCompleto: "A", FechaBaja: &baja},
+		{ID: 2, DiioCompleto: "B", FechaBaja: nil},
+	}
+	sag := &EjemplarSag{PABCO: true}
+	e := Ejemplar{ID: "e1", CodigoInterno: "V1"}
+
+	f := EnsamblarFicha(e, sag, diios)
+
+	if f.ID != "e1" || f.CodigoInterno != "V1" {
+		t.Fatalf("ejemplar embebido inválido: %+v", f.Ejemplar)
+	}
+	if f.Sag != sag {
+		t.Fatalf("esperaba conservar el puntero sag recibido")
+	}
+	if f.DiioVigente == nil || f.DiioVigente.ID != 2 {
+		t.Fatalf("esperaba diio vigente id=2, got %+v", f.DiioVigente)
+	}
+	if len(f.Diios) != 2 {
+		t.Fatalf("esperaba conservar los 2 diios del historial, got %d", len(f.Diios))
+	}
+}
+
+func TestEnsamblarFichaSinDiioVigente(t *testing.T) {
+	baja := time.Now()
+	diios := []Diio{{ID: 1, FechaBaja: &baja}}
+
+	f := EnsamblarFicha(Ejemplar{ID: "e1"}, nil, diios)
+
+	if f.DiioVigente != nil {
+		t.Fatalf("esperaba sin diio vigente, got %+v", f.DiioVigente)
+	}
+	if f.Sag != nil {
+		t.Fatalf("esperaba sag nil, got %+v", f.Sag)
 	}
 }

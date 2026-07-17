@@ -47,6 +47,26 @@ type Diio struct {
 	Observaciones   *string    `json:"observaciones"`
 }
 
+// GenealogiaNodo representa un nodo del árbol ascendente de genealogía de un
+// ejemplar. Madre y Padre quedan nil (omitidos del JSON) cuando no hay más
+// ancestros conocidos o se llegó al corte de niveles/ciclo.
+type GenealogiaNodo struct {
+	ID            string          `json:"id"`
+	CodigoInterno string          `json:"codigo_interno"`
+	Madre         *GenealogiaNodo `json:"madre,omitempty"`
+	Padre         *GenealogiaNodo `json:"padre,omitempty"`
+}
+
+// Ficha es la vista completa de un ejemplar para GET /ejemplares/:id: sus
+// datos base más el bloque SAG y el historial de DIIO, marcando cuál DIIO
+// está vigente (FechaBaja == nil), si hay alguno.
+type Ficha struct {
+	Ejemplar
+	Sag         *EjemplarSag `json:"sag"`
+	DiioVigente *Diio        `json:"diio_vigente"`
+	Diios       []Diio       `json:"diios"`
+}
+
 // Filtro describe los criterios opcionales de búsqueda para Listar.
 type Filtro struct {
 	EspecieID          *int16

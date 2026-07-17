@@ -287,6 +287,17 @@ func (r *PgRepo) Cambiar(ctx context.Context, ejemplarID string, nuevo Diio) (Di
 	return nuevo, nil
 }
 
+// padres retorna madre_id/padre_id/codigo_interno de un ejemplar, usado por
+// GenealogiaService para armar el árbol ascendente sin traer la fila entera.
+func (r *PgRepo) padres(ctx context.Context, id string) (madreID, padreID *string, codigo string, err error) {
+	err = r.pool.QueryRow(ctx, `SELECT madre_id, padre_id, codigo_interno
+		FROM sgg.ejemplar WHERE id=$1`, id).Scan(&madreID, &padreID, &codigo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, "", ErrNotFound
+	}
+	return madreID, padreID, codigo, err
+}
+
 // UpsertSag crea o reemplaza los datos SAG de un ejemplar.
 func (r *PgRepo) UpsertSag(ctx context.Context, ejemplarID string, s EjemplarSag) error {
 	_, err := r.pool.Exec(ctx, `INSERT INTO sgg.ejemplar_sag

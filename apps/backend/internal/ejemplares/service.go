@@ -83,3 +83,18 @@ func (s *SagService) GuardarSag(ctx context.Context, ejemplarID string, sag Ejem
 	}
 	return s.repo.UpsertSag(ctx, ejemplarID, sag)
 }
+
+// EnsamblarFicha combina los datos base de un ejemplar con su bloque SAG
+// (Task 8) y su historial de DIIO (Task 9) en una Ficha, marcando como
+// DiioVigente la fila del historial cuya FechaBaja es nil (a lo sumo una).
+// sag puede ser nil (el ejemplar todavía no tiene fila SAG cargada).
+func EnsamblarFicha(e Ejemplar, sag *EjemplarSag, diios []Diio) Ficha {
+	f := Ficha{Ejemplar: e, Sag: sag, Diios: diios}
+	for i := range diios {
+		if diios[i].FechaBaja == nil {
+			f.DiioVigente = &diios[i]
+			break
+		}
+	}
+	return f
+}

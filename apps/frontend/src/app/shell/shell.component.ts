@@ -13,7 +13,8 @@ const KEY = 'sgg.nav.collapsed';
       <aside class="flex flex-col gap-1 p-3 border-r"
              [style.width.px]="collapsed() ? 64 : 220"
              style="background:var(--surface); border-color:var(--border)">
-        <button (click)="toggle()" class="mb-3 self-start rounded px-2 py-1"
+        <button type="button" (click)="toggle()" aria-label="Alternar menú"
+                class="mb-3 self-start rounded px-2 py-1"
                 style="color:var(--primary)">☰</button>
         @for (group of nav; track group.title) {
           @if (!collapsed()) {

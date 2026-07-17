@@ -74,6 +74,10 @@ func Apply(ctx context.Context, pool *pgxpool.Pool, all []Migration) ([]string, 
 		}
 		applied = append(applied, n)
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	rows.Close()
 
 	var done []string

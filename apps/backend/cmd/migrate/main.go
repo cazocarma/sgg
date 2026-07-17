@@ -31,11 +31,11 @@ func main() {
 		log.Fatalf("cargar migraciones: %v", err)
 	}
 	done, err := migrate.Apply(ctx, pool, all)
-	if err != nil {
-		log.Fatalf("aplicar migraciones: %v", err)
-	}
 	log.Printf("migraciones aplicadas: %d", len(done))
 	for _, n := range done {
 		log.Printf("  + %s", n)
+	}
+	if err != nil {
+		log.Fatalf("aplicar migraciones: %v", err)
 	}
 }

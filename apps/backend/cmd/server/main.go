@@ -20,6 +20,9 @@ func main() {
 		log.Fatalf("db: %v", err)
 	}
 	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		log.Fatalf("db ping: %v", err)
+	}
 
 	r := httpserver.New(cfg)
 	addr := ":" + cfg.BackendPort

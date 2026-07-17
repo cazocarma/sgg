@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"os/exec"
@@ -9,6 +10,42 @@ import (
 	"strings"
 	"time"
 )
+
+// authRemoteURL inyecta token como credencial x-access-token en repoURL cuando
+// este es https y token no está vacío. En cualquier otro caso devuelve repoURL
+// sin modificar (nunca hay que loguear el resultado: contiene el token).
+func authRemoteURL(repoURL, token string) string {
+	if token == "" || !strings.HasPrefix(repoURL, "https://") {
+		return repoURL
+	}
+	rest := strings.TrimPrefix(repoURL, "https://")
+	return "https://x-access-token:" + token + "@" + rest
+}
+
+// isGitRepo indica si dir ya es un working tree de git.
+func isGitRepo(ctx context.Context, dir string) bool {
+	if fi, err := os.Stat(dir + "/.git"); err == nil && fi.IsDir() {
+		return true
+	}
+	_, err := run(ctx, dir, "git", "rev-parse", "--is-inside-work-tree")
+	return err == nil
+}
+
+// ensureClone clona repoURL (con token inyectado) en dir si dir todavía no es
+// un repo git. Si ya es un repo, no hace nada: se asume que el operador ya lo
+// dejó configurado.
+func ensureClone(ctx context.Context, dir, repoURL, token, branch string) error {
+	if isGitRepo(ctx, dir) {
+		return nil
+	}
+	log.Printf("clonando %s (branch=%s) en %s", repoURL, branch, dir)
+	authURL := authRemoteURL(repoURL, token)
+	out, err := run(ctx, ".", "git", "clone", "--branch", branch, authURL, dir)
+	if err != nil {
+		return fmt.Errorf("clone: %w\n%s", err, out)
+	}
+	return nil
+}
 
 func parseInterval(s string) time.Duration {
 	if s == "" {
@@ -62,10 +99,16 @@ func main() {
 	if branch == "" {
 		branch = "main"
 	}
+	repoURL := os.Getenv("DEPLOYER_REPO_URL")
+	token := os.Getenv("DEPLOYER_GITHUB_TOKEN")
 	interval := parseInterval(os.Getenv("DEPLOYER_INTERVAL_SECONDS"))
-	log.Printf("deployer: dir=%s branch=%s cada %s", dir, branch, interval)
+	log.Printf("deployer: dir=%s repo=%s branch=%s cada %s", dir, repoURL, branch, interval)
 
 	ctx := context.Background()
+	if err := ensureClone(ctx, dir, repoURL, token, branch); err != nil {
+		log.Fatalf("clonar repo: %v", err)
+	}
+
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	poll(ctx, dir, branch)

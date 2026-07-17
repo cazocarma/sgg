@@ -4,6 +4,24 @@ Formato: Keep a Changelog. Fechas DD-MM-YYYY.
 
 ## [Unreleased]
 
+## [P1] - 17-07-2026
+
+### Added
+
+- Dominio P1 completo: catálogos (`especies` con flags `usa_genetica`/`usa_ia`/`usa_diio`, `razas`,
+  `tipos-animal`, `duenos`, `establecimientos`, `productos-sanitarios`) con CRUD uniforme; ejemplar
+  unificado multi-especie (`uuid` + `codigo_interno`, punteros nullable a catálogos y
+  auto-referencia madre/padre); bloque SAG en la ficha; historial de DIIO con invariante de
+  un-solo-vigente y cambio de arete transaccional (`asignar`/`cambiar`); genealogía ascendente;
+  listado de ejemplares faceteado (filtros + búsqueda) con envelope `data`/`meta` paginado.
+- Migración `202607170002__dominio_p1.sql`, autoaplicada por el runner (`meta.migracion`).
+- Verificado extremo a extremo contra el stack real (`make up`): migración aplicada, alta de
+  catálogos vía nginx con token, alta de ejemplar, asignación y cambio de DIIO, ficha con 2 DIIO
+  (uno vigente), listado faceteado con `meta.total`, invariante 409 en doble asignación de DIIO
+  vigente, y genealogía sin padres (nodo hoja). Detalle en `.superpowers/sdd/task-11-report.md`.
+- Documentación: `docs/ARCHITECTURE.md` §8 con la lista de endpoints P1, el envelope de error y la
+  forma de paginación.
+
 ## [P0] - 17-07-2026
 
 ### Added

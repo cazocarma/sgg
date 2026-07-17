@@ -131,3 +131,70 @@ Tema oscuro permanente con la siguiente paleta:
 | Texto secundario | Gris medio | `#7e8ea8` |
 
 Aplicar en Tailwind 4 extendiendo `theme.extend.colors`. Alertas de "stock bajo" y "nitrógeno bajo" usan acento ocre; actividad normal y transiciones usan primario teal.
+
+## 8. API — Endpoints P1 (dominio: catálogos + ejemplar)
+
+Todas las rutas cuelgan de `/api/v1` y exigen `X-API-Token` (inyectado por nginx). Verificado
+extremo a extremo contra el stack real el 17-07-2026 (ver `.superpowers/sdd/task-11-report.md`).
+
+### Catálogos
+
+Cada catálogo (`especies`, `razas`, `tipos-animal`, `duenos`, `establecimientos`,
+`productos-sanitarios`) expone el mismo CRUD:
+
+- `GET /especies` / `GET /razas` / `GET /tipos-animal` / `GET /duenos` / `GET /establecimientos` /
+  `GET /productos-sanitarios` — listado (array plano, sin envelope de paginación).
+- `GET /{catalogo}/:id` — detalle.
+- `POST /{catalogo}` — alta (201).
+- `PUT /{catalogo}/:id` — edición (200).
+
+`especies` incluye los flags de dominio `usa_genetica`, `usa_ia`, `usa_diio` (gatillan qué
+secciones aplican en la ficha del ejemplar según la especie).
+
+### Ejemplares (unificado, multi-especie)
+
+- `GET /ejemplares` — listado faceteado (filtros `especie_id`, `dueno_id`, `establecimiento_id`,
+  `estado`, `estado_reproductivo`, `con_diio`, búsqueda `buscar`) + paginación (`limit`/`offset`).
+  Respuesta: envelope `{ "data": [...], "meta": { "limit", "offset", "total" } }`.
+- `POST /ejemplares` — alta (201). Identidad: `id` uuid + `codigo_interno` (llave visible al
+  usuario, no el DIIO).
+- `GET /ejemplares/:id` — **ficha completa**: datos base + `sag` (bloque SAG, nullable) +
+  `diio_vigente` (el DIIO activo, `fecha_baja` nula) + `diios` (historial completo, más reciente
+  primero).
+- `PUT /ejemplares/:id` — edición de datos base.
+- `GET|PUT /ejemplares/:id/sag` — bloque SAG (Pabco, categoría, establecimiento de nacimiento,
+  historial de anabólicos, `existe_en_sag`).
+- `GET /ejemplares/:id/diios` — historial de DIIO.
+- `POST /ejemplares/:id/diios/asignar` — asigna el primer DIIO (201). Invariante: solo puede haber
+  **un DIIO vigente** (`fecha_baja IS NULL`) por ejemplar; un segundo intento sin dar de baja el
+  vigente responde `409 conflicto`.
+- `POST /ejemplares/:id/diios/cambiar` — cambio de arete (caída física, no reemplazo de animal):
+  da de baja el vigente (`fecha_baja = hoy`) y asigna el nuevo en una transacción (201).
+- `GET /ejemplares/:id/genealogia` — árbol ascendente (madre/padre vía auto-referencia en
+  `ejemplar`); query opcional `niveles`. Sin padres asignados, responde un nodo hoja
+  (`{ "id", "codigo_interno" }`).
+
+### Envelope de error
+
+Todos los errores usan el mismo formato, con el `code` mapeado del error de dominio:
+
+```json
+{ "error": { "code": "no_encontrado" | "conflicto" | "validacion" | "interno", "mensaje": "..." } }
+```
+
+| HTTP | `code` | Cuándo |
+| --- | --- | --- |
+| 400 | `validacion` | cuerpo inválido o regla de negocio violada |
+| 404 | `no_encontrado` | recurso no existe |
+| 409 | `conflicto` | viola una invariante (p.ej. DIIO vigente duplicado) |
+| 500 | `interno` | error no mapeado |
+
+### Paginación (listados faceteados)
+
+```json
+{ "data": [ /* items */ ], "meta": { "limit": 50, "offset": 0, "total": 1 } }
+```
+
+`limit`/`offset` se leen de los query params (`httpx.ParsePage`); `total` es el conteo total de la
+consulta filtrada (no del `data` devuelto). Los listados simples de catálogo (`GET /especies`,
+etc.) devuelven un array plano, sin este envelope.

@@ -37,6 +37,12 @@ func parseFiltro(c *gin.Context) Filtro {
 			f.EspecieID = &especieID
 		}
 	}
+	if v, ok := c.GetQuery("raza_id"); ok {
+		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
+			razaID := int32(n)
+			f.RazaID = &razaID
+		}
+	}
 	if v, ok := c.GetQuery("dueno_id"); ok {
 		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
 			duenoID := int32(n)

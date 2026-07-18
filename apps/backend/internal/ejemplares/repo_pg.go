@@ -109,6 +109,9 @@ func buildWhere(f Filtro) (string, []any) {
 	if f.EspecieID != nil {
 		conds = append(conds, "e.especie_id = "+next(*f.EspecieID))
 	}
+	if f.RazaID != nil {
+		conds = append(conds, "e.raza_id = "+next(*f.RazaID))
+	}
 	if f.DuenoID != nil {
 		conds = append(conds, "e.dueno_id = "+next(*f.DuenoID))
 	}

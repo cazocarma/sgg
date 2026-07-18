@@ -1,16 +1,14 @@
-import { Component, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component } from '@angular/core';
 
+// PlaceholderComponent: pantalla para módulos aún no construidos (P2+). El
+// título lo muestra el header del shell desde data.title de la ruta.
 @Component({
   selector: 'sgg-placeholder',
   standalone: true,
   template: `
-    <div class="p-8">
-      <h1 class="text-2xl font-extrabold">{{ title }}</h1>
-      <p class="mt-2" style="color:var(--text-muted)">Pantalla en construcción.</p>
+    <div class="sgg-card p-8 text-center sgg-muted">
+      Pantalla en construcción.
     </div>
   `,
 })
-export class PlaceholderComponent {
-  title = inject(ActivatedRoute).snapshot.data['title'] ?? 'SGG';
-}
+export class PlaceholderComponent {}

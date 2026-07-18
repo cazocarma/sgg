@@ -70,6 +70,7 @@ type Ficha struct {
 // Filtro describe los criterios opcionales de búsqueda para Listar.
 type Filtro struct {
 	EspecieID          *int16
+	RazaID             *int32
 	DuenoID            *int32
 	Estado             *string
 	EstadoReproductivo *string

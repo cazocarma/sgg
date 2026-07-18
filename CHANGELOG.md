@@ -4,6 +4,28 @@ Formato: Keep a Changelog. Fechas DD-MM-YYYY.
 
 ## [Unreleased]
 
+### Added
+
+- **Frontend de P1** (catálogos + ejemplares), SPA usable de punta a punta:
+  - Fundaciones: `provideHttpClient` + interceptores (token en dev vía
+    `environment.apiToken`, error → toast) + `proxy.conf.json` (dev: `/api` → `backend:8080`; en
+    prod el token lo inyecta nginx, el bundle no lo lleva); `ApiService` base `/api/v1`; modelos TS
+    espejo del backend; servicios `CatalogosService` y `EjemplaresService`.
+  - Componentes compartidos: `DataTable`, `Pager`, `SearchableCombobox`, `Modal`, `ConfirmDialog`,
+    `FormField`, `Dato`, `ToastHost` (+ `ToastService`), sobre un set de clases utilitarias en
+    `styles.css`. Shell con subtítulo de ruta dinámico.
+  - Catálogos: hub `/catalogos` (especies, razas, tipos de animal, productos sanitarios) con
+    mantenedor genérico dirigido por descriptores + activar/desactivar; mantenedores `/duenos` y
+    `/establecimientos`; `/sag` informativo (exportación en P5).
+  - Ejemplares: listado faceteado (`/ejemplares`) con filtros de catálogo/enum + búsqueda + pager;
+    ficha (`/ejemplares/:id`) en secciones (Datos · SAG · DIIO con asignar/cambiar arete en modal ·
+    genealogía recursiva); alta/edición (`/ejemplares/nuevo`, `/:id/editar`) de datos + SAG en un
+    solo formulario.
+  - Inicio (`/inicio`) ligero con conteos derivados del listado (sin depender de `/dashboard`, P5).
+  - Tests Vitest: `formatFecha`, `EjemplaresService` (contrato HTTP) y `SearchableCombobox`.
+- **Backend**: filtro `raza_id` en `GET /ejemplares` (`Filtro`/`parseFiltro`/`buildWhere` + tests),
+  requerido por la barra de filtros del listado.
+
 ## [P1] - 17-07-2026
 
 ### Added
